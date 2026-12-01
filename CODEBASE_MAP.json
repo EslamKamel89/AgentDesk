@@ -2,6 +2,9 @@
     ".env.example": {
         "summary": "Example environment variables for MySQL credentials and local MySQL/phpMyAdmin ports."
     },
+    ".gitignore": {
+        "summary": "Excludes virtual environments, secrets, caches, generated artifacts, local databases, vector storage, and AI runtime logs."
+    },
     "compose.yaml": {
         "summary": "MySQL 8.4 and phpMyAdmin 5.2 services with loopback ports, persistent mysql_data volume, and MySQL health-gated startup."
     },
@@ -20,11 +23,11 @@
         ]
     },
     "core/settings.py": {
-        "summary": "Central Django settings: environment-loaded MySQL connection, installed orders app, custom orders.User authentication model, middleware, templates, and static configuration. Development SECRET_KEY and DEBUG remain hardcoded.",
+        "summary": "Central Django settings: environment-loaded MySQL connection, Unfold admin integration, installed orders app, custom orders.User authentication model, middleware, templates, and static configuration. Development SECRET_KEY and DEBUG remain hardcoded.",
         "namespace": "core.settings"
     },
     "core/urls.py": {
-        "summary": "Root URL configuration exposing only Django Admin.",
+        "summary": "Root URL configuration exposing Django Admin.",
         "namespace": "core.urls",
         "routes": [
             {
@@ -58,8 +61,50 @@
         "namespace": "orders"
     },
     "orders/admin.py": {
-        "summary": "Django Admin registration module; no custom models registered yet.",
-        "namespace": "orders.admin"
+        "summary": "Registers User, Product, Order, and RefundRequest with Django Admin using Unfold ModelAdmin subclasses. No custom admin fields, filters, actions, or authentication-specific forms.",
+        "namespace": "orders.admin",
+        "classes": [
+            {
+                "name": "UserAdmin",
+                "summary": "Generic admin interface for the custom User model.",
+                "bases": [
+                    "ModelAdmin"
+                ],
+                "decorators": [
+                    "admin.register(User)"
+                ]
+            },
+            {
+                "name": "ProductAdmin",
+                "summary": "Default product catalog administration.",
+                "bases": [
+                    "ModelAdmin"
+                ],
+                "decorators": [
+                    "admin.register(Product)"
+                ]
+            },
+            {
+                "name": "OrderAdmin",
+                "summary": "Default customer order administration.",
+                "bases": [
+                    "ModelAdmin"
+                ],
+                "decorators": [
+                    "admin.register(Order)"
+                ]
+            },
+            {
+                "name": "RefundRequestAdmin",
+                "summary": "Default refund request administration.",
+                "bases": [
+                    "ModelAdmin"
+                ],
+                "decorators": [
+                    "admin.register(RefundRequest)"
+                ]
+            }
+        ]
     },
     "orders/apps.py": {
         "summary": "Django application configuration for the orders app.",
@@ -84,7 +129,20 @@
         "classes": [
             {
                 "name": "Migration",
-                "summary": "Initial schema migration creating Product, User, and Order in dependency order.",
+                "summary": "Creates Product, User, and Order in dependency order.",
+                "bases": [
+                    "migrations.Migration"
+                ]
+            }
+        ]
+    },
+    "orders/migrations/0002_refundrequest.py": {
+        "summary": "Creates RefundRequest with a unique order relationship, nullable requester foreign key, reason, status, and timestamps. Depends on orders.0001_initial.",
+        "namespace": "orders.migrations.0002_refundrequest",
+        "classes": [
+            {
+                "name": "Migration",
+                "summary": "Creates the refund request database schema.",
                 "bases": [
                     "migrations.Migration"
                 ]
@@ -92,7 +150,7 @@
         ]
     },
     "orders/models.py": {
-        "summary": "Order domain models: custom authentication User, Product catalog, and customer Order with historical product fields, fulfillment status, tracking information, and timestamps.",
+        "summary": "Domain models for authentication, product catalog, customer orders, and refund requests.",
         "namespace": "orders.models",
         "classes": [
             {
@@ -111,7 +169,8 @@
                 "methods": [
                     {
                         "name": "__str__",
-                        "summary": "Returns the product name."
+                        "summary": "Returns the product name.",
+                        "returns": "str"
                     }
                 ]
             },
@@ -133,7 +192,36 @@
                 "methods": [
                     {
                         "name": "__str__",
-                        "summary": "Returns order ID, product name, and status."
+                        "summary": "Returns order ID, product name, and status.",
+                        "returns": "str"
+                    }
+                ]
+            },
+            {
+                "name": "RefundRequest",
+                "summary": "One refund request per order, with nullable requester, reason, decision status, and timestamps. Order deletion cascades; requester deletion uses SET_NULL. Ownership validation is application-level.",
+                "bases": [
+                    "models.Model"
+                ],
+                "classes": [
+                    {
+                        "name": "Status",
+                        "summary": "Refund decision choices: PENDING, APPROVED, REJECTED.",
+                        "bases": [
+                            "models.TextChoices"
+                        ]
+                    }
+                ],
+                "methods": [
+                    {
+                        "name": "clean",
+                        "summary": "When both foreign-key IDs exist, verifies that the requester owns the order using an ORM existence query; raises field-specific ValidationError on mismatch. Not automatically invoked by save().",
+                        "returns": "None"
+                    },
+                    {
+                        "name": "__str__",
+                        "summary": "Returns refund request ID, status, and order ID.",
+                        "returns": "str"
                     }
                 ]
             }
@@ -148,6 +236,6 @@
         "namespace": "orders.views"
     },
     "requirements.txt": {
-        "summary": "Pinned dependencies: Django 6.1.3, asgiref 3.13.0, sqlparse 0.6.1, PyMySQL[rsa] 1.2.4, and python-dotenv 1.2.4."
+        "summary": "Currently empty dependency manifest. Django, PyMySQL, python-dotenv, and django-unfold are required by source imports but are not declared or pinned here."
     }
 }
