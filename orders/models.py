@@ -1,4 +1,5 @@
 from django.contrib.auth.models import AbstractUser
+from django.core.exceptions import ValidationError
 from django.db import models
 
 
@@ -48,6 +49,42 @@ class Order(models.Model):
         return f"Order {self.id} - {self.product_name} ({self.status})"  # type: ignore
 
 
-# will be created in the next lesson. this model is out of scope for now.
-# class RefundRequest(models.Model):
-#     pass
+class RefundRequest(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "PENDING", "Pending"
+        APPROVED = "APPROVED", "Approved"
+        REJECTED = "REJECTED", "Rejected"
+
+    order = models.OneToOneField(
+        Order,
+        on_delete=models.CASCADE,
+        related_name="refund_request",
+    )
+    user = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="refund_requests",
+    )
+    reason = models.TextField(blank=True)
+
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.PENDING,
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def clean(self):
+        super().clean()
+        if self.order_id is None or self.user_id is None:  # type: ignore
+            return
+        if not Order.objects.filter(pk=self.order_id, user_id=self.user_id).exists():  # type: ignore
+            raise ValidationError({"user": "Refund requester must be the order owner."})
+
+    def __str__(self):
+        return (
+            f"RefundRequest {self.pk} - {self.status} "
+            f"for order id {self.order_id}"  # type: ignore
+        )
