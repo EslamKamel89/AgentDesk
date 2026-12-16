@@ -135,3 +135,13 @@ STATIC_URL = "static/"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 AUTH_USER_MODEL = "orders.User"
+
+
+UNFOLD = {
+    "SITE_TITLE": "AgentDesk",
+    "SITE_HEADER": "AgentDesk",
+    "SITE_SYMBOL": "support_agent",
+    "SIDEBAR": {
+        "navigation": "core.navigation.sidebar",
+    },
+}

@@ -22,8 +22,35 @@
             }
         ]
     },
+    "core/navigation.py": {
+        "summary": "Defines Operations and Access management links for the Unfold sidebar.",
+        "namespace": "core.navigation",
+        "classes": [
+            {
+                "name": "SidebarItem",
+                "summary": "Typed dictionary for a link title, icon, and URL.",
+                "bases": [
+                    "TypedDict"
+                ]
+            },
+            {
+                "name": "SidebarGroup",
+                "summary": "Typed dictionary for sidebar items with an optional title and separator.",
+                "bases": [
+                    "TypedDict"
+                ]
+            }
+        ],
+        "functions": [
+            {
+                "name": "sidebar",
+                "summary": "Builds the dashboard and nonempty sections from Django’s permission-filtered app list, using add URLs when staff lack list access.",
+                "returns": "list[SidebarGroup]"
+            }
+        ]
+    },
     "core/settings.py": {
-        "summary": "Central Django settings: loads .env, reads SECRET_KEY from environment, configures local MySQL, Unfold, orders app, custom orders.User authentication, middleware, templates, and static files. DEBUG remains True.",
+        "summary": "Central Django settings: loads .env, reads SECRET_KEY from environment, configures local MySQL, Unfold with AgentDesk branding and the core.navigation.sidebar callback, orders app, custom orders.User authentication, middleware, templates, and static files. DEBUG remains True.",
         "namespace": "core.settings"
     },
     "core/urls.py": {
@@ -61,47 +88,108 @@
         "namespace": "orders"
     },
     "orders/admin.py": {
-        "summary": "Registers User, Product, Order, and RefundRequest with Django Admin using Unfold ModelAdmin subclasses. No custom admin fields, filters, actions, or authentication-specific forms.",
+        "summary": "Configures Unfold list views, search, filters, and forms for users, products, orders, and refunds.",
         "namespace": "orders.admin",
         "classes": [
             {
-                "name": "UserAdmin",
-                "summary": "Generic admin interface for the custom User model.",
+                "name": "OperationsAdmin",
+                "summary": "Shares 25-row pagination, explicit filter submission, and disabled full result counts.",
                 "bases": [
                     "ModelAdmin"
+                ]
+            },
+            {
+                "name": "UserAdmin",
+                "summary": "Combines Django user administration with Unfold account and password forms.",
+                "bases": [
+                    "DjangoUserAdmin",
+                    "OperationsAdmin"
                 ],
                 "decorators": [
                     "admin.register(User)"
+                ],
+                "methods": [
+                    {
+                        "name": "account",
+                        "summary": "Displays name and email with username fallbacks."
+                    },
+                    {
+                        "name": "role",
+                        "summary": "Labels superusers, staff, and customers."
+                    }
                 ]
             },
             {
                 "name": "ProductAdmin",
-                "summary": "Default product catalog administration.",
+                "summary": "Groups product details and pricing fields and filters by stock and category.",
                 "bases": [
-                    "ModelAdmin"
+                    "OperationsAdmin"
                 ],
                 "decorators": [
                     "admin.register(Product)"
+                ],
+                "methods": [
+                    {
+                        "name": "availability",
+                        "summary": "Displays a color-coded stock label."
+                    }
+                ]
+            },
+            {
+                "name": "RequestAdmin",
+                "summary": "Shares newest-first ordering, read-only timestamps, and full-width lists for orders and refunds.",
+                "bases": [
+                    "OperationsAdmin"
+                ],
+                "methods": [
+                    {
+                        "name": "status_badge",
+                        "summary": "Maps order and refund statuses to colored badges."
+                    }
                 ]
             },
             {
                 "name": "OrderAdmin",
-                "summary": "Default customer order administration.",
+                "summary": "Provides customer and product autocomplete, shipment search, and grouped delivery fields.",
                 "bases": [
-                    "ModelAdmin"
+                    "RequestAdmin"
                 ],
                 "decorators": [
                     "admin.register(Order)"
+                ],
+                "methods": [
+                    {
+                        "name": "summary",
+                        "summary": "Pairs the order ID with the recorded product name."
+                    },
+                    {
+                        "name": "shipment",
+                        "summary": "Displays carrier and tracking number."
+                    }
                 ]
             },
             {
                 "name": "RefundRequestAdmin",
-                "summary": "Default refund request administration.",
+                "summary": "Provides order and requester autocomplete, reason search, and review fields.",
                 "bases": [
-                    "ModelAdmin"
+                    "RequestAdmin"
                 ],
                 "decorators": [
                     "admin.register(RefundRequest)"
+                ],
+                "methods": [
+                    {
+                        "name": "summary",
+                        "summary": "Pairs refund and order IDs with the product name."
+                    },
+                    {
+                        "name": "order_amount",
+                        "summary": "Returns the original order amount."
+                    },
+                    {
+                        "name": "reason_preview",
+                        "summary": "Truncates the reason to 60 characters."
+                    }
                 ]
             }
         ]
@@ -231,8 +319,43 @@
         ]
     },
     "orders/tests.py": {
-        "summary": "Placeholder Django test module; no tests implemented.",
-        "namespace": "orders.tests"
+        "summary": "Django admin rendering, search, and sidebar regression tests.",
+        "namespace": "orders.tests",
+        "classes": [
+            {
+                "name": "AdminTests",
+                "summary": "Exercises the four registered resources and permission-aware navigation.",
+                "bases": [
+                    "TestCase"
+                ],
+                "methods": [
+                    {
+                        "name": "setUpTestData",
+                        "summary": "Creates a superuser, product, order, and refund."
+                    },
+                    {
+                        "name": "setUp",
+                        "summary": "Signs in the superuser."
+                    },
+                    {
+                        "name": "test_admin_pages",
+                        "summary": "Checks list, add, and change pages for each resource."
+                    },
+                    {
+                        "name": "test_product_name_search_on_transactions",
+                        "summary": "Checks matching and nonmatching product searches on orders and refunds."
+                    },
+                    {
+                        "name": "test_sidebar_links",
+                        "summary": "Checks sidebar order, links, and active state."
+                    },
+                    {
+                        "name": "test_sidebar_for_product_viewer",
+                        "summary": "Checks that a product viewer sees only Dashboard and Products."
+                    }
+                ]
+            }
+        ]
     },
     "orders/views.py": {
         "summary": "Placeholder Django views module; no views implemented.",
