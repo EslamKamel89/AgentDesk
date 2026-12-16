@@ -50,16 +50,21 @@
         ]
     },
     "core/settings.py": {
-        "summary": "Central Django settings: loads .env, reads SECRET_KEY from environment, configures local MySQL, Unfold with AgentDesk branding and the core.navigation.sidebar callback, orders app, custom orders.User authentication, middleware, templates, and static files. DEBUG remains True.",
+        "summary": "Central Django settings: loads .env, reads SECRET_KEY from environment, configures local MySQL, Unfold with AgentDesk branding and the core.navigation.sidebar callback, orders app, custom orders.User authentication, middleware, project templates under BASE_DIR / 'templates', and static files. Sets /login/ as the login URL and logout destination, and /orders/ as the default post-login destination. DEBUG remains True.",
         "namespace": "core.settings"
     },
     "core/urls.py": {
-        "summary": "Root URL configuration exposing Django Admin.",
+        "summary": "Routes Django Admin and the customer login page. The configured /orders/ redirect target has no matching route yet.",
         "namespace": "core.urls",
         "routes": [
             {
                 "path": "admin/",
                 "handler": "admin.site.urls"
+            },
+            {
+                "path": "login/",
+                "handler": "auth_views.LoginView.as_view(template_name=\"login.html\", authentication_form=EmailAuthenticationForm)",
+                "name": "login"
             }
         ]
     },
@@ -210,6 +215,26 @@
     "orders/fixtures/seed.json": {
         "summary": "Demo fixture loaded via manage.py loaddata seed: 4 users (including a superuser), 10 products, 10 orders, and 5 refund requests with explicit primary keys, encoded passwords, historical timestamps, and unassigned tracking placeholders."
     },
+    "orders/form.py": {
+        "summary": "Adapts Django's AuthenticationForm for email sign-in while retaining username-based authentication.",
+        "namespace": "orders.form",
+        "classes": [
+            {
+                "name": "EmailAuthenticationForm",
+                "summary": "Validates the username input as an email address.",
+                "bases": [
+                    "AuthenticationForm"
+                ],
+                "methods": [
+                    {
+                        "name": "clean_username",
+                        "summary": "Looks up the email case-insensitively, prints the lookup outcome, and returns the matching username for password verification. Raises ValidationError for missing or ambiguous matches.",
+                        "returns": "str"
+                    }
+                ]
+            }
+        ]
+    },
     "orders/migrations/__init__.py": {
         "summary": "Marks the orders migrations package.",
         "namespace": "orders.migrations"
@@ -240,13 +265,26 @@
             }
         ]
     },
+    "orders/migrations/0003_alter_user_email.py": {
+        "summary": "Alters User.email to a unique EmailField with a maximum length of 254. Depends on orders.0002_refundrequest.",
+        "namespace": "orders.migrations.0003_alter_user_email",
+        "classes": [
+            {
+                "name": "Migration",
+                "summary": "Adds the database uniqueness constraint on user email addresses.",
+                "bases": [
+                    "migrations.Migration"
+                ]
+            }
+        ]
+    },
     "orders/models.py": {
         "summary": "Domain models for authentication, product catalog, customer orders, and refund requests.",
         "namespace": "orders.models",
         "classes": [
             {
                 "name": "User",
-                "summary": "Swappable Django authentication model inheriting standard AbstractUser fields and behavior.",
+                "summary": "Custom AbstractUser with a required, unique email address. Username remains the authentication identifier.",
                 "bases": [
                     "AbstractUser"
                 ]
@@ -363,5 +401,8 @@
     },
     "requirements.txt": {
         "summary": "Pins Django 6.1.3, django-unfold 0.110.1, PyMySQL 1.2.4, python-dotenv 1.2.4, cryptography 50.0.2, asgiref 3.13.0, cffi 2.1.1, pycparser 3.12, and sqlparse 0.6.1."
+    },
+    "templates/login.html": {
+        "summary": "CoolBreeze AC customer login page with a CSRF-protected POST form. Submits email as username alongside password, preserves the entered email, and displays form errors. The demo hint still shows a username instead of an email address."
     }
 }
